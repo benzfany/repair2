@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแจ้งซ่อมอาคารสถานที่</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-grad: linear-gradient(135deg, #087EE1, #05E8BA);
+            --bg-color: #f4f6f9;
+        }
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .main-content {
+            flex: 1;
+        }
+        .app-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        .header-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header-title h2 {
+            font-weight: 600;
+            background: var(--primary-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .form-section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            color: #444;
+        }
+        .form-control, .form-select {
+            border-radius: 8px;
+        }
+        .btn-primary-custom {
+            background: var(--primary-grad);
+            border: none;
+            color: white;
+            padding: 10px 30px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-primary-custom:hover {
+            opacity: 0.9;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .nav-pills .nav-link.active {
+            background: var(--primary-grad);
+        }
+        .nav-pills .nav-link {
+            color: #087EE1;
+            font-weight: 500;
+        }
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .status-pending { background: #ffeeba; color: #856404; }
+        .status-waiting { background: #b8daff; color: #004085; }
+        .status-done { background: #c3e6cb; color: #155724; }
+        
+        .card-item {
+            border: 1px solid #eaeaea;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            background: white;
+        }
+        .card-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-color: #05E8BA;
+        }
+        .signature-box {
+            text-align: center;
+            margin-top: 50px;
+            margin-bottom: 30px;
+            color: #666;
+        }
+        .footer-custom {
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            padding-bottom: 20px;
+        }
+
+        /* ========================================================
+           ตั้งค่าสำหรับการพิมพ์ (Print / Export PDF)
+           ======================================================== */
+        @media print {
+            body {
+                background-color: white !important;
+                -webkit-print-color-adjust: exact;
+                font-size: 13px !important; 
+            }
+            @page {
+                size: A4 portrait;
+                margin: 5mm; 
+            }
+            
+            .nav-pills, .print-hide, .footer-custom {
+                display: none !important;
+            }
+            
+            .app-container {
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                border: none !important;
+            }
+            .container { padding: 0 !important; max-width: 100% !important; }
+
+            .header-title { margin-bottom: 10px !important; }
+            .header-title h2 { font-size: 1.4rem !important; margin-bottom: 2px !important; }
+            .header-title p { margin-bottom: 0 !important; }
+            
+            .form-section-title {
+                margin-top: 10px !important;
+                margin-bottom: 10px !important;
+                padding-bottom: 2px !important;
+                font-size: 1rem !important;
+            }
+            
+            /* =====================================================
+               [การแก้ไข] บังคับให้คอลัมน์อยู่บรรทัดเดียวกันตอนพิมพ์ 
+               ===================================================== */
+            .row { 
+                display: flex !important;
+                flex-wrap: wrap !important;
+                --bs-gutter-y: 0.4rem !important; 
+            }
+            /* บังคับ 2 คอลัมน์ (ชื่อ, เบอร์โทร) ให้แบ่งคนละ 50% */
+            .col-md-6 { flex: 0 0 auto !important; width: 50% !important; }
+            /* บังคับ 3 คอลัมน์ (ไฟฟ้า, ประปา, ไม้) ให้แบ่งคนละ 33.33% */
+            .col-md-4 { flex: 0 0 auto !important; width: 33.333333% !important; }
+            /* บังคับ 4 คอลัมน์ (รายละเอียด) ให้แบ่งคนละ 25% */
+            .col-md-3 { flex: 0 0 auto !important; width: 25% !important; }
+
+            .mb-4, .mt-4 { margin-bottom: 0.5rem !important; margin-top: 0.5rem !important; }
+            .mb-3 { margin-bottom: 0.2rem !important; }
+            .mb-2 { margin-bottom: 0.2rem !important; }
+            
+            .form-control {
+                padding: 2px 8px !important;
+                font-size: 13px !important;
+                height: 28px !important;
+                min-height: 28px !important;
+            }
+            textarea.form-control {
+                height: 50px !important; 
+                min-height: 50px !important;
+            }
+            
+            .signature-box { margin-top: 25px !important; margin-bottom: 0 !important; }
+            .signature-box p { margin-bottom: 5px !important; }
+            .signature-box .mt-4 { margin-top: 20px !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4 main-content">
+        <!-- เมนูด้านบน -->
+        <ul class="nav nav-pills justify-content-center mb-4" id="mainTab">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#form-section">แบบฟอร์มแจ้งซ่อม</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#admin-section">สำหรับผู้ดูแลระบบ</button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- ================= หน้าฟอร์มแจ้งซ่อม (หน้าแรก) ================= -->
+            <div class="tab-pane fade show active" id="form-section">
+                <div class="app-container">
+                    <div class="header-title">
+                        <h2>แบบแจ้งซ่อมอาคารสถานที่</h2>
+                        <p class="text-muted">ส่วนที่ 1: สำหรับผู้ขอใช้บริการ</p>
+                    </div>
+
+                    <form id="repairForm" onsubmit="handleFormSubmit(event)">
+                        <!-- ส่วนข้อมูลผู้แจ้ง -->
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">ข้าพเจ้า นาย/นาง/นางสาว</label>
+                                <input type="text" class="form-control" name="fullName" required placeholder="ชื่อ-นามสกุล">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">หมายเลขโทรศัพท์</label>
+                                <input type="tel" class="form-control" name="phone" required placeholder="08x-xxx-xxxx">
+                            </div>
+                        </div>
+
+                        <div class="form-section-title mt-4">รายการที่ประสงค์ให้ซ่อม</div>
+                        
+                        <!-- ส่วนหมวดหมู่งานซ่อม -->
+                        <div class="row g-4">
+                            <!-- คอลัมน์ 1: ไฟฟ้า / โทรศัพท์ -->
+                            <div class="col-md-4">
+                                <h6 class="mb-3 fw-bold">ไฟฟ้า / โทรศัพท์</h6>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat1" value="เครื่องปรับอากาศ" id="c1_1"><label class="form-check-label" for="c1_1">เครื่องปรับอากาศ</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat1" value="หลอดไฟ" id="c1_2"><label class="form-check-label" for="c1_2">หลอดไฟ</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat1" value="พัดลม" id="c1_3"><label class="form-check-label" for="c1_3">พัดลม</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat1" value="โทรศัพท์" id="c1_4"><label class="form-check-label" for="c1_4">โทรศัพท์</label></div>
+                                <div class="form-check mb-2 d-flex align-items-center">
+                                    <input class="form-check-input me-2" type="checkbox" id="c1_other_check" onchange="document.getElementById('c1_other').disabled = !this.checked">
+                                    <label class="form-check-label text-nowrap me-2" for="c1_other_check">อื่นๆ (ระบุ)</label>
+                                    <input type="text" class="form-control form-control-sm" name="cat1_other" id="c1_other" disabled>
+                                </div>
+                            </div>
+
+                            <!-- คอลัมน์ 2: ประปา / สุขาภิบาล -->
+                            <div class="col-md-4">
+                                <h6 class="mb-3 fw-bold">ประปา / สุขาภิบาล</h6>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat2" value="ก๊อกน้ำ" id="c2_1"><label class="form-check-label" for="c2_1">ก๊อกน้ำ</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat2" value="ท่อประปา" id="c2_2"><label class="form-check-label" for="c2_2">ท่อประปา</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat2" value="หัวฉีดชำระ" id="c2_3"><label class="form-check-label" for="c2_3">หัวฉีดชำระ</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat2" value="ระบบชักโครก" id="c2_4"><label class="form-check-label" for="c2_4">ระบบชักโครก</label></div>
+                                <div class="form-check mb-2 d-flex align-items-center">
+                                    <input class="form-check-input me-2" type="checkbox" id="c2_other_check" onchange="document.getElementById('c2_other').disabled = !this.checked">
+                                    <label class="form-check-label text-nowrap me-2" for="c2_other_check">อื่นๆ (ระบุ)</label>
+                                    <input type="text" class="form-control form-control-sm" name="cat2_other" id="c2_other" disabled>
+                                </div>
+                            </div>
+
+                            <!-- คอลัมน์ 3: ไม้ / ปูน / เหล็ก / ฝ้า -->
+                            <div class="col-md-4">
+                                <h6 class="mb-3 fw-bold">ไม้ / ปูน / เหล็ก / ฝ้า</h6>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="โต๊ะ/เก้าอี้" id="c3_1"><label class="form-check-label" for="c3_1">โต๊ะ/เก้าอี้</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="ประตู/หน้าต่าง" id="c3_2"><label class="form-check-label" for="c3_2">ประตู/หน้าต่าง</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="ลูกบิด/กลอน" id="c3_3"><label class="form-check-label" for="c3_3">ลูกบิด/กลอน</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="เพดาน/หลังคา" id="c3_4"><label class="form-check-label" for="c3_4">เพดาน/หลังคา</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="พื้น/ผนัง/เสา" id="c3_5"><label class="form-check-label" for="c3_5">พื้น/ผนัง/เสา</label></div>
+                                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="cat3" value="ม่าน/มู่ลี่" id="c3_6"><label class="form-check-label" for="c3_6">ม่าน/มู่ลี่</label></div>
+                                <div class="form-check mb-2 d-flex align-items-center">
+                                    <input class="form-check-input me-2" type="checkbox" id="c3_other_check" onchange="document.getElementById('c3_other').disabled = !this.checked">
+                                    <label class="form-check-label text-nowrap me-2" for="c3_other_check">อื่นๆ (ระบุ)</label>
+                                    <input type="text" class="form-control form-control-sm" name="cat3_other" id="c3_other" disabled>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-title mt-4">รายละเอียด</div>
+                        
+                        <!-- ส่วนรายละเอียด -->
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label text-muted">หมายเลขครุภัณฑ์ (ถ้ามี)</label>
+                                <input type="text" class="form-control" name="equipId">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-muted">หมายเลขห้อง</label>
+                                <input type="text" class="form-control" name="roomNo">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-muted">บริเวณสถานที่</label>
+                                <input type="text" class="form-control" name="area">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-muted">อาคาร</label>
+                                <input type="text" class="form-control" name="building">
+                            </div>
+                        </div>
+
+                        <div class="form-section-title mt-4">ลักษณะการชำรุด</div>
+                        <div class="mb-4">
+                            <textarea class="form-control" name="description" rows="3" required placeholder="กรุณาอธิบายลักษณะการชำรุดโดยละเอียด..."></textarea>
+                        </div>
+
+                        <div class="signature-box">
+                            <p>ลงชื่อ ................................................................................ ผู้ขอรับบริการ</p>
+                            <p class="mt-4">(........../........../..........)</p>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-3 border-top pt-4 print-hide">
+                            <button type="button" class="btn btn-light border" onclick="window.print()"><i class="fas fa-print me-1"></i> พิมพ์ / Export</button>
+                            <button type="submit" class="btn btn-primary-custom px-4"><i class="fas fa-paper-plane me-1"></i> ส่งข้อมูล</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ================= หน้า Admin Dashboard ================= -->
+            <div class="tab-pane fade" id="admin-section">
+                <div class="app-container" id="login-container">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-user-shield fa-3x mb-3" style="color: #087EE1"></i>
+                        <h3 class="fw-bold">Admin Login</h3>
+                        <p class="text-muted">กรุณาเข้าสู่ระบบเพื่อจัดการข้อมูล</p>
+                    </div>
+                    <div class="row justify-content-center">
+                        <div class="col-md-5">
+                            <input type="password" id="adminPassword" class="form-control form-control-lg mb-3" placeholder="รหัสผ่าน">
+                            <button class="btn btn-primary-custom w-100 btn-lg" onclick="loginAdmin()">เข้าสู่ระบบ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="app-container d-none" id="dashboard-container">
+                    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                        <h3 class="fw-bold m-0"><i class="fas fa-chart-pie me-2"></i> Dashboard & รายงาน</h3>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="logoutAdmin()">ออกจากระบบ</button>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light shadow-sm border-0 h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted fw-bold">ทั้งหมด</h6>
+                                    <h2 id="stat-total" class="fw-bold m-0">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light shadow-sm border-0 h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted fw-bold">รอดำเนินการ</h6>
+                                    <h2 id="stat-pending" class="fw-bold text-warning m-0">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light shadow-sm border-0 h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted fw-bold">กำลังซ่อม</h6>
+                                    <h2 id="stat-waiting" class="fw-bold text-primary m-0">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light shadow-sm border-0 h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted fw-bold">เสร็จสิ้น</h6>
+                                    <h2 id="stat-done" class="fw-bold text-success m-0">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-5">
+                        <div class="col-md-6 offset-md-3" style="height: 250px;">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+
+                    <h5 class="fw-bold mb-3"><i class="fas fa-list me-2"></i> รายการแจ้งซ่อมล่าสุด</h5>
+                    <div id="data-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-custom text-center text-muted">
+        Copyright &copy; 2026 ระบบแจ้งซ่อมอาคารสถานที่ | By ครูเบนซ์
+    </div>
+
+    <!-- Modal Popup -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light border-0">
+                    <h5 class="modal-title fw-bold">รายละเอียดการแจ้งซ่อม</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detailModalBody"></div>
+                <div class="modal-footer bg-light border-0 d-flex justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="fw-bold text-muted mb-0">สถานะ:</label>
+                        <select class="form-select border-primary text-primary fw-bold" id="updateStatusSelect" style="width: 150px;">
+                            <option value="รอดำเนินการ">รอดำเนินการ</option>
+                            <option value="กำลังซ่อม">กำลังซ่อม</option>
+                            <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-primary-custom" onclick="updateStatus()">บันทึกข้อมูล</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentChart = null;
+        let currentEditingId = null;
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                text: 'กรุณารอสักครู่',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            const form = document.getElementById('repairForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            data.cat1 = Array.from(formData.getAll('cat1')).join(', ');
+            data.cat2 = Array.from(formData.getAll('cat2')).join(', ');
+            data.cat3 = Array.from(formData.getAll('cat3')).join(', ');
+
+            if(data.cat1_other) data.cat1 += (data.cat1 ? ', ' : '') + data.cat1_other;
+            if(data.cat2_other) data.cat2 += (data.cat2 ? ', ' : '') + data.cat2_other;
+            if(data.cat3_other) data.cat3 += (data.cat3 ? ', ' : '') + data.cat3_other;
+
+            google.script.run
+                .withSuccessHandler(function(response) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'บันทึกสำเร็จ!',
+                        text: 'ข้อมูลการแจ้งซ่อมของคุณถูกส่งเรียบร้อยแล้ว',
+                        confirmButtonColor: '#05E8BA'
+                    });
+                    form.reset();
+                    document.getElementById('c1_other').disabled = true;
+                    document.getElementById('c2_other').disabled = true;
+                    document.getElementById('c3_other').disabled = true;
+                })
+                .withFailureHandler(function(error) {
+                    Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+                })
+                .saveData(data);
+        }
+
+        function loginAdmin() {
+            const pwd = document.getElementById('adminPassword').value;
+            if(!pwd) return;
+
+            Swal.fire({title: 'กำลังตรวจสอบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+            
+            google.script.run
+                .withSuccessHandler(function(isValid) {
+                    if(isValid) {
+                        Swal.close();
+                        document.getElementById('login-container').classList.add('d-none');
+                        document.getElementById('dashboard-container').classList.remove('d-none');
+                        loadDashboard(); 
+                    } else {
+                        Swal.fire('เข้าสู่ระบบล้มเหลว', 'รหัสผ่านไม่ถูกต้อง', 'error');
+                    }
+                })
+                .verifyAdmin(pwd);
+        }
+
+        function logoutAdmin() {
+            document.getElementById('login-container').classList.remove('d-none');
+            document.getElementById('dashboard-container').classList.add('d-none');
+            document.getElementById('adminPassword').value = '';
+        }
+
+        function loadDashboard() {
+            Swal.fire({title: 'กำลังโหลดข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    Swal.close(); 
+                    document.getElementById('stat-total').innerText = res.stats.total;
+                    document.getElementById('stat-pending').innerText = res.stats.pending;
+                    document.getElementById('stat-waiting').innerText = res.stats.waiting;
+                    document.getElementById('stat-done').innerText = res.stats.done;
+
+                    if(currentChart) currentChart.destroy();
+                    const ctx = document.getElementById('statusChart').getContext('2d');
+                    currentChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['รอดำเนินการ', 'กำลังซ่อม', 'เสร็จสิ้น'],
+                            datasets: [{
+                                data: [res.stats.pending, res.stats.waiting, res.stats.done],
+                                backgroundColor: ['#ffc107', '#0d6efd', '#198754'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: { 
+                            responsive: true, 
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+
+                    const listDiv = document.getElementById('data-list');
+                    listDiv.innerHTML = '';
+                    
+                    if(res.data.length === 0) {
+                        listDiv.innerHTML = '<div class="text-center text-muted py-4">ยังไม่มีข้อมูลแจ้งซ่อม</div>';
+                        return;
+                    }
+
+                    res.data.forEach((item) => {
+                        const row = item.row;
+                        const sheetIndex = item.sheetIndex;
+                        const dateStr = new Date(row[0]).toLocaleDateString('th-TH');
+                        const name = row[1];
+                        const building = row[9] || '-';
+                        const room = row[7] || '-';
+                        const status = row[11] || 'รอดำเนินการ'; 
+                        
+                        let badgeClass = 'status-pending';
+                        if(status === 'กำลังซ่อม') badgeClass = 'status-waiting';
+                        if(status === 'เสร็จสิ้น') badgeClass = 'status-done';
+
+                        const card = document.createElement('div');
+                        card.className = 'card-item d-flex justify-content-between align-items-center';
+                        card.onclick = () => viewDetails(row, sheetIndex);
+                        card.innerHTML = `
+                            <div>
+                                <h6 class="mb-1 fw-bold">${name} <small class="text-muted fw-normal ms-2"><i class="far fa-calendar-alt"></i> ${dateStr}</small></h6>
+                                <p class="mb-0 text-muted" style="font-size: 0.9rem;">
+                                    <i class="fas fa-map-marker-alt text-danger"></i> อาคาร: ${building} | ห้อง: ${room}
+                                </p>
+                            </div>
+                            <div>
+                                <span class="status-badge ${badgeClass}">${status}</span>
+                            </div>
+                        `;
+                        listDiv.appendChild(card);
+                    });
+                })
+                .withFailureHandler(function(err) {
+                    Swal.fire('โหลดข้อมูลล้มเหลว', err.message, 'error');
+                })
+                .getDashboardData();
+        }
+
+        function viewDetails(row, sheetRowIndex) {
+            currentEditingId = sheetRowIndex; 
+            let cats = [row[3], row[4], row[5]].filter(Boolean).join('<br>');
+            
+            document.getElementById('detailModalBody').innerHTML = `
+                <table class="table table-borderless">
+                    <tr><th width="35%" class="text-muted">วันที่แจ้ง:</th><td class="fw-bold">${new Date(row[0]).toLocaleString('th-TH')}</td></tr>
+                    <tr><th class="text-muted">ผู้แจ้ง:</th><td class="fw-bold">${row[1]}</td></tr>
+                    <tr><th class="text-muted">เบอร์โทร:</th><td>${row[2]}</td></tr>
+                    <tr><th class="text-muted">หมวดหมู่ซ่อม:</th><td>${cats || '-'}</td></tr>
+                    <tr><th class="text-muted">เลขครุภัณฑ์:</th><td>${row[6] || '-'}</td></tr>
+                    <tr><th class="text-muted">สถานที่:</th><td>อาคาร ${row[9] || '-'}, ห้อง ${row[7] || '-'}, บริเวณ ${row[8] || '-'}</td></tr>
+                    <tr><th class="text-muted">ลักษณะชำรุด:</th><td>${row[10]}</td></tr>
+                </table>
+            `;
+            
+            document.getElementById('updateStatusSelect').value = row[11] || 'รอดำเนินการ';
+            var myModal = new bootstrap.Modal(document.getElementById('detailModal'));
+            myModal.show();
+        }
+
+        function updateStatus() {
+            const newStatus = document.getElementById('updateStatusSelect').value;
+            Swal.fire({title: 'กำลังอัพเดทสถานะ...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+            
+            google.script.run
+                .withSuccessHandler(function() {
+                    Swal.fire('สำเร็จ', 'อัพเดทสถานะเรียบร้อยแล้ว', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+                    loadDashboard(); 
+                })
+                .updateRequestStatus(currentEditingId, newStatus);
+        }
+    </script>
+</body>
+</html>
